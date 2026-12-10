@@ -24,6 +24,7 @@ docs.example.com:
   description: Free guides in PDF.
   language: en
   logo: logo.png
+  logo_dark: logo-dark.png
   image: preview.png
   theme: auto
   colors:
@@ -35,6 +36,7 @@ docs.example.com:
       url: https://social.example/someone
       text: Follow me on Example Social
       icon: social.svg
+      icon_dark: social-dark.svg
     - name: Example Video
       url: https://video.example/@someone
   labels:
@@ -56,6 +58,7 @@ once: with the same name twice, YAML keeps the last block and says nothing.
 | `description` | `intro`, then `title` | For search engines and link previews. Up to 300 |
 | `language` | `site.language` | `en` or `es` |
 | `logo` | | A picture in `site/`: above the title, 72 px high, and the tab's icon |
+| `logo_dark` | `logo` | A picture in `site/`: the logo above the title in the dark look. Needs `logo`. Since 2.1 |
 | `image` | | A picture in `site/` for link previews. PNG, JPEG or WebP, not SVG |
 | `theme` | `auto` | `auto` follows the device; `light`; `dark` |
 | `colors` | see below | Any of `accent`, `background`, `card`, `text`, `muted`, `border`, each written `"#RRGGBB"` |
@@ -65,6 +68,7 @@ once: with the same name twice, YAML keeps the last block and says nothing.
 | `links[].url` | required | Starts with `https://`. Up to 500 characters |
 | `links[].text` | the name | The button's text. Up to 60 |
 | `links[].icon` | | A picture in `site/`, 24 px, shown exactly as the file is |
+| `links[].icon_dark` | `icon` | A picture in `site/`: the icon in the dark look. Needs `icon`. Since 2.1 |
 | `labels.video` | by language | The text of a card's video link. Up to 20 |
 | `labels.empty` | by language | Shown when no document is on the page. Up to 120 |
 | `order` | `newest` | `newest`, `oldest` (by the day the document was made) or `title` |
@@ -88,7 +92,8 @@ The default colours:
 
 The text on the large button is white or near-black, whichever reads better on your accent.
 `pdftunnel check-config` warns when a pair of your colours has too little contrast to read
-well; it never refuses.
+well; it never refuses. It warns about the looks that the page can show: with `theme: light`
+it says nothing about the dark colours, and the other way round.
 
 ## What is on the page
 
@@ -142,17 +147,40 @@ a lock.
 
 ## The pictures
 
-`logo`, `image` and a link's `icon` name files that you put into `config/site/`, next to
-`pages.yaml`:
+`logo`, `logo_dark`, `image` and a link's `icon` and `icon_dark` name files that you put into
+`config/site/`, next to `pages.yaml`:
 
 - a plain file name: letters, digits, `.`, `_` and `-`, up to 100 characters, starting
   with a letter or a digit;
 - ending in `.svg`, `.png`, `.jpg`, `.jpeg` or `.webp`.
 
-They are served at `/_pdftunnel/site/<name>`. Nothing else in that folder is served, and
-`pages.yaml` itself never is. A picture that is named but is not there is left out (no logo,
+They are served at `/_pdftunnel/site/<name>`. The only other files served from that folder
+are fonts for your own stylesheet (below); `pages.yaml` itself never is. A picture that is named but is not there is left out (no logo,
 a button without its icon) and reported in the log and by `check-config`; the page still
 works. A picture that arrives later is on the page at the next visit.
+
+### A second picture for the dark look
+
+A picture is shown exactly as the file is, in both looks. One that fits the light look can
+vanish in the dark one: a dark logo on a dark background, a white icon on a light button. Give
+such a picture a second file with `logo_dark` or a link's `icon_dark`:
+
+| `theme` | What the page shows |
+|---|---|
+| `light` | `logo` and `icon` only |
+| `dark` | `logo_dark` and `icon_dark`; where there is none, `logo` and `icon` |
+| `auto` | The visitor's browser takes the dark file when the device asks for the dark look, and the other one otherwise. It fetches one of the two |
+
+- `logo` and `icon` are the fallback, so `logo_dark` needs `logo` and `icon_dark` needs `icon`:
+  the dark key alone is a problem of the block.
+- A dark picture that is named but is not in `site/` is reported, and the page shows the other
+  one in its place. With `theme: auto`, a picture whose `logo` or `icon` file is not there is
+  left out in both looks: a browser without a dark look would have nothing to show.
+- The large button is in your accent colour in both looks. An icon there must read on
+  `colors.accent` and on `colors_dark.accent`.
+- **The tab's icon is always `logo`.** Browsers do not agree on a second tab icon. An SVG logo
+  can carry its own `@media (prefers-color-scheme: dark)` rule, which some browsers follow in
+  the tab.
 
 ### Icons of social networks
 
@@ -171,7 +199,34 @@ This file never stops the documents.
 - Each problem is logged once, with its place: `site/pages.yaml: docs.example.com:
   links[0].url: must start with https://`. Search the log for `pages.yaml`.
 - After every change one line says how many pages work: `List pages: 1 working, 0 broken`.
+- `pdftunnel check-config` prints the same lines without starting anything. For a broken
+  block it also names the pictures that are missing and the colour pairs that read badly, as
+  far as the block can be read, so that one run shows everything there is to repair.
 - A change is in use 2 to 4 seconds after it was saved ([[Configuration]]).
+
+## Looking at a page before its name is public
+
+A host name shows its list page only once requests under that name reach pdftunnel. To see the
+page before that, with the name in `hosts:` and its block in `pages.yaml`:
+
+```bash
+docker exec pdftunnel pdftunnel print-page --host docs.example.com > page.html
+```
+
+Open `page.html` in a browser. It is one file that stands alone: the stylesheets are inside
+it, `custom.css` too, and so are the pictures of `site/`, the ones that `custom.css` names as
+`url("site/<name>")` included. It shows both looks: switch the device or the browser to dark.
+
+- The command only reads. It starts nothing, opens no port and writes no file: the `>` is
+  yours.
+- A card's link is written with `https://<name>` in front; it works once the name is public.
+- It is the same page, but not byte for byte what is served, and a browser applies no
+  `Content-Security-Policy` to a file opened from a disk. What that header would refuse (a
+  picture or a font from another site) still shows here.
+- Without a working page for the name, it says why and prints nothing: the name is not in
+  `hosts:`, it has no block, or the block's problems.
+- When a document lives at `/` under that name, it says so: visitors get the document, not
+  the page.
 
 ## Your own stylesheet
 
@@ -179,3 +234,72 @@ This file never stops the documents.
 (`/_pdftunnel/page.css`) and after the colours of `pages.yaml`. The same file is also loaded
 on the folder listings, which have different markup. A `custom.css` written for the 1.x pages
 has rules for `main` and `h1` that now hit a list page as well: check it before you keep it.
+
+Since 2.1 the file may live in `config/site/custom.css` instead, next to `pages.yaml`.
+
+- `config/custom.css` comes first. The one in `site/` is used when that one is not there;
+  with both, `check-config` says that the one in `site/` is not used.
+- Either way it is served at `/_pdftunnel/custom.css`, and read for every request: a changed
+  file is in use at the next visit, with no restart.
+- **Why `site/`:** Docker shows a file that is mounted alone with its old content after an
+  editor or a deploy replaces it, until the container restarts. `site/` is mounted as a
+  folder, so a replaced file is seen at once.
+- `site/` serves pictures and fonts, and never a stylesheet: `/_pdftunnel/site/custom.css` is
+  "not found".
+
+### What a stylesheet can load
+
+Every page says, in its `Content-Security-Policy`, what a browser may load for it:
+
+```
+default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'
+```
+
+So a stylesheet can use pictures and fonts **from `site/`**, and nothing from another site: a
+font or a picture with an `https://` address of somebody else is refused by the browser.
+Addresses are written from where `custom.css` is served, so a file of `site/` is
+`url("site/<name>")`.
+
+**A picture behind the page** (this already worked in 2.0):
+
+```css
+body {
+  background-image: url("site/paws.svg");
+  background-size: 120px;
+}
+```
+
+**Your own lettering** (since 2.1): put the font into `site/` as a `.woff2` file, under a
+plain name like a picture's, and name it in `custom.css`:
+
+```css
+@font-face {
+  font-family: "Round";
+  src: url("site/round.woff2") format("woff2");
+}
+body { font-family: "Round", system-ui, sans-serif; }
+```
+
+- `.woff2` is the only ending for a font. Another format (`.ttf`, `.otf`, `.woff`) is
+  converted first; a browser too old for `.woff2` shows the next font of the list.
+- pdftunnel ships no font. A font has a licence, as a logo has rules: it is yours to follow.
+- A font can be large. One file with the letters you need keeps the page quick.
+- A rule inside `@media (prefers-color-scheme: dark)` follows the device, not `theme:`. With
+  `theme: light` or `dark`, write the rule without it.
+
+### What a stylesheet can rely on
+
+These names of the list page stay as they are through every 2.x version:
+
+| What | Name |
+|---|---|
+| The whole page | `.page` |
+| The top: logo, title, intro, links | `.head`, `.logo`, `h1`, `.intro`, `.links` |
+| A link's button; the large first one | `.button`, `.button.primary` |
+| The cards; one card; its title and the link over it | `.cards`, `.card`, `.card h2`, `.open` |
+| The marks "Pinned" and "login"; the video link | `.badge`, `.video` |
+| The text when there is no card; the footer | `.empty`, `.foot` |
+| The colours, as variables | `--bg`, `--card`, `--text`, `--muted`, `--border`, `--accent`, `--accent-text`, `--ink` |
+
+Anything else in the page's markup may change. The folder listings have their own, older
+markup ([[Configuration]]).

@@ -127,6 +127,7 @@ docker exec pdftunnel pdftunnel check-config            # validate everything, l
 docker exec pdftunnel pdftunnel list                    # the documents as a table, with their opens
 docker exec pdftunnel pdftunnel print-config            # the general settings in use, as YAML
 docker exec pdftunnel pdftunnel healthcheck             # what Docker's HEALTHCHECK runs
+docker exec pdftunnel pdftunnel print-page --host <name> > page.html   # a list page as one file
 docker run --rm eduonieva/pdftunnel print-example-config   # the commented config.yaml
 docker run --rm eduonieva/pdftunnel print-example-pages    # the commented site/pages.yaml
 docker run --rm eduonieva/pdftunnel token [--length N]     # random characters for a secret address
@@ -137,9 +138,15 @@ docker run --rm -v "$PWD/config:/config" eduonieva/pdftunnel migrate --host <nam
 **Careful:** `check-config` and `list` print every address, the secret ones too. Do not paste
 their output where others read it.
 
+`print-page` shows a list page before its host name is public ([[The list page]]). It prints
+only the cards that the page has, so a document's address is in its output only when that
+document is on the page.
+
 `check-config` also says, one line each, what the public container and what the panel would
 refuse to start with. Its exit code is 2 only for a broken `config.yaml`; broken documents and
-broken list pages are listed, and the exit code is 0. A command that changes something on disk
+broken list pages are listed, and the exit code is 0. A list page that is broken still gets
+its other lines (a named picture that is missing, a colour pair that reads badly), from what
+can be read of its block: one run shows everything. A command that changes something on disk
 (`migrate`) only prints its plan unless `--no-dry-run` is given.
 
 ## Backing up
