@@ -101,12 +101,15 @@ From top to bottom: the logo, the title and the intro, the links as buttons, the
 footer with the links again as small text.
 
 A document has a card when it belongs to this host name, is switched on, is not broken, has
-`listed: true`, and its file is there. A folder document also needs `listing: true`. The
+`listed: true`, and its file is there. One with a start time has its card from that moment
+on. A folder document also needs `listing: true`. The
 whole card is the link to the document; it shows the title, the `description` when there is
 one, and a link to the `video` when there is one. A card shows no file size, no date and no
 count.
 
-A document made by hand without `created` counts as the oldest.
+A document made by hand without `created` counts as the oldest. A document that opened at a
+set time (`starts_on`) counts from that moment, not from its upload: it is the newest when
+it opens.
 
 ## Pinned cards
 
@@ -135,8 +138,8 @@ cards follow in the page's `order`.
 name; for a host name without a list page it starts unticked. A ticked document is on the page
 at the next visit: the page is sent with `no-cache`.
 
-**A secret address stops being secret once the document is on the page.** The card is a link
-to it, for every visitor and every search engine.
+**A document on the page is public.** The card is a link to it, for every visitor and every
+search engine, whatever its address looks like.
 
 ## Search engines
 

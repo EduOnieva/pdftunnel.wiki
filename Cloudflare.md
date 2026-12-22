@@ -84,6 +84,14 @@ What it costs:
 `max_age: 0` sends `no-cache`: Cloudflare then asks the container at every visit, with a
 small `304` answer when the file has not changed.
 
+**A document with a start time** needs nothing here. Until its moment its address answers
+"not found" with `no-store`, which Cloudflare never keeps, and the list page is sent with
+`no-cache`, which Cloudflare asks for again at every visit. So at its moment the document
+opens and is on the page at once. The one way to spoil it is a rule that does not listen to
+those headers: the Edge TTL choice "Ignore cache-control header and use this TTL", or a
+"Status Code TTL" for `404`. (Cloudflare's pages on Cache-Control and on the settings of a
+Cache Rule, read on 22 December 2026.)
+
 One sentence on the query string: Cloudflare stores a copy per query string
 (`/price-list?x=1`, `?x=2`, ...) unless the rule's cache key ignores it, if your plan offers
 that setting.
@@ -92,9 +100,8 @@ that setting.
 
 A document that is not `listed` answers with `X-Robots-Tag: noindex`: a request to search
 engines to leave it out of their results. It is not a lock, and AI crawlers are handled at
-Cloudflare (*Security* > *Settings* > *AI Crawler and Agent access policies*), not here. A
-secret address stays secret only while nobody publishes it: once a document is on a list page,
-it is public.
+Cloudflare (*Security* > *Settings* > *AI Crawler and Agent access policies*), not here. An
+address that is hard to guess is not a lock either: whoever has the link opens the document.
 
 ## Cloudflare Access
 

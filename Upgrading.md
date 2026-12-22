@@ -4,7 +4,11 @@
 pull the image and start it. Everything new is optional (the
 [changelog](https://github.com/EduOnieva/pdftunnel/blob/main/CHANGELOG.md) has the list). One
 thing the other way round: a `pages.yaml` that uses a key of 2.1 (`logo_dark`, `icon_dark`)
-breaks that host name's page under a 2.0 image, so pull first, then add the keys.
+breaks that host name's page under a 2.0 image, so pull first, then add the keys. The same
+holds for a document with a start time (`starts_on`, 2.3): an older image does not know the
+key and reports that one document as broken, so it is not served there, before its time or
+after. Before going back to an older image, switch such a document on or off in the panel,
+which takes the key out, or take it out by hand.
 
 The rest of this page is the step from 1.x.
 
@@ -78,7 +82,8 @@ to stay.
 4. **Read the plan's warnings.** Two matter most:
 
    - `listed: true` is written out for every route that had it, and in 1.x that was the
-     default. In 2.0 those documents, secret links among them, are on the list page from the
+     default. In 2.0 those documents, the ones with an address nobody was meant to guess among
+     them, are on the list page from the
      day their host name has one, and they are open to search engines. Set `listed: false` in
      the `route.yaml` of each one that must stay private.
    - A `custom.css` was written for the 1.x pages. It now also lands on the list pages.
@@ -90,7 +95,7 @@ to stay.
    is enough ([[Cloudflare]]).
 
 7. **Check, then tidy.** `docker exec pdftunnel pdftunnel check-config` lists every document
-   (it prints the secret addresses too). Open a few links. Once all is well, `config/files/`
+   (it prints every address, the unlisted ones too). Open a few links. Once all is well, `config/files/`
    can be deleted. A dashboard that reads `/api/status` needs the new field names.
 
 ## The way back

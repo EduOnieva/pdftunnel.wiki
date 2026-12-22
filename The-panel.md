@@ -68,9 +68,9 @@ does the same.
 
 | Page | What it is |
 |---|---|
-| Documents | Every document, grouped by host name and newest first: title, link, on or off, on the list page or not, size, date, opens. A card opens its document, and has its own button to copy the link |
+| Documents | Every document, grouped by host name and newest first: title, link, on, off or timed (with its time), on the list page or not, size, date, opens. A card opens its document, and has its own button to copy the link |
 | New document | Upload a PDF and choose its settings |
-| One document | Its link with a copy button; its state and opens with on / off and pin to the top of the list page; its settings; a new file; a new secret address; delete |
+| One document | Its link with a copy button; its state and opens with on / off, a time to switch itself on, and pin to the top of the list page; its settings; a new file; delete |
 | Trash | What was deleted or replaced, with the day each entry is removed for good |
 | Log | The last 200 things that were done, newest first, in the panel's language and with the document's title |
 
@@ -81,15 +81,21 @@ The settings of a document:
 | The file | A PDF, up to `panel.upload_max_mb` |
 | Title | 1 to 120 characters |
 | Public name | One of `hosts:` |
-| Address | Typed by you, or a secret one: a slash and 22 random characters. A new document's form opens on "I type the address"; without an address nothing is saved |
+| Address | Typed by you: small letters, digits, `-`, `_` and `.`, in parts with `/` between them, at most 200 characters; `/` alone is the host name itself. No other document of that public name may have it, switched on or off. Without an address nothing is saved |
 | File name the reader sees | Default: the uploaded file's own name |
 | How it opens | In the browser, or as a download |
 | Short description, video link | Optional; shown on the document's card on the list page |
 | On the list page | "No" also asks search engines to leave the document out |
-| Switched on | Off: the address answers "not found"; nothing is deleted |
+| When it opens | Now; at a time you choose; or not yet (switched off: the address answers "not found", nothing is deleted) |
 
-- The file name the reader sees, how it opens and the video link are under "More options" in
-  both forms. With one name in `hosts:`, the public name is not asked for.
+- **The address rule is the panel's.** It is asked of an address that is typed new. A document
+  keeps the address it has, also one made by hand that the form would not take (a capital
+  letter, a space, an accent), and its other settings can be saved; the rule speaks when that
+  address is changed. `route.yaml` itself takes more ([[Configuration]]).
+- Until 2.3 the panel could make a "secret address" of 22 random characters. Such a document
+  is served as before: its address is an address like any other, and can be changed.
+- Every setting is a plain field of both forms. With one name in `hosts:`, the public name is
+  not asked for.
 - An upload is read as it arrives and written straight to disk: it is never held in memory.
   A file that is not a PDF is refused at its first bytes, one that is too big at the byte that
   passes the limit, and a mistake in a text field before the file is read.
@@ -104,6 +110,36 @@ The settings of a document:
 - Up to three documents per list page can be pinned to its top ([[The list page]]).
 - The panel opens in `panel.language`; a link in the footer switches between Spanish and
   English.
+
+## A document that opens at a time
+
+Upload it and set it up as any other, and choose "At a time I choose" with a day and a time.
+It is saved switched on with that moment in its `route.yaml` (`starts_on`), and until then it
+is a switched-off document for every visitor: "not found", on no list page. At its moment
+the public container opens it by itself, within 2 seconds, and it is on the list page.
+Nothing has to run at that moment but the public container, and the panel may be stopped.
+
+- **The time is the one your own clock shows.** The page names your browser's time zone next
+  to the fields; the small script reads it from the browser, and the server works out the
+  moment with the time zone data of the image. Afterwards the page shows the moment again in
+  your browser's zone, worked out by the browser itself: it should read what you typed.
+  Without the script the choice is not offered, because nothing would say which zone the time
+  is in, and a page shows the moment in UTC, marked UTC.
+- **The night the clocks change.** A time that does not exist that night (in Spain, 02:00 to
+  02:59 on the last Sunday of March; an hour earlier in the Canaries) is refused, and so is a
+  time that comes twice (the same hour on the last Sunday of October). Choose a time before
+  or after that hour. A time that has passed is refused too.
+- **Stored in UTC.** A change of the clocks between the day you set it and the day it opens
+  moves nothing: the day that was chosen decides.
+- **On the document's page:** the state "Timed" with its time; "Switch on now" opens it at
+  once; "Switch off" switches it off and takes the time away; "Change the time" sets another.
+  A document that is switched off can be given a time there too.
+- **Its address is its own from that day:** no other document can be switched on at it or
+  given it. And a timed start cannot take the address of a document that is switched on: to
+  put a new file under a running address, replace the file.
+- A save of its settings, a new file and the trash keep the time. On a list page ordered by
+  date it counts from its start, so it is the newest when it opens.
+- The host's clock decides the moment, not the container's `TZ`.
 
 What the panel does not edit:
 
@@ -147,7 +183,8 @@ default; with 0 nothing is kept).
 ```
 
 `action` is one of `login`, `login_failed`, `logout`, `create`, `update`, `replace`, `enable`,
-`disable`, `delete`, `restore`, `purge`, `pin`, `unpin`. `detail` says which settings changed; it never holds a
+`disable`, `schedule` (a time was set; `detail` holds it in UTC), `delete`, `restore`,
+`purge`, `pin`, `unpin`. `detail` says which settings changed; it never holds a
 password or a cookie. When the file passes 1 MiB it is renamed to `actions.log.1`, and one old
 file is kept.
 

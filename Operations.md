@@ -124,18 +124,17 @@ both connectors, then stop the old one.
 
 ```
 docker exec pdftunnel pdftunnel check-config            # validate everything, list documents and pages
-docker exec pdftunnel pdftunnel list                    # the documents as a table, with their opens
+docker exec pdftunnel pdftunnel list                    # the documents as a table: on, off, timed or broken, and their opens
 docker exec pdftunnel pdftunnel print-config            # the general settings in use, as YAML
 docker exec pdftunnel pdftunnel healthcheck             # what Docker's HEALTHCHECK runs
 docker exec pdftunnel pdftunnel print-page --host <name> > page.html   # a list page as one file
 docker run --rm eduonieva/pdftunnel print-example-config   # the commented config.yaml
 docker run --rm eduonieva/pdftunnel print-example-pages    # the commented site/pages.yaml
-docker run --rm eduonieva/pdftunnel token [--length N]     # random characters for a secret address
 docker run --rm -it eduonieva/pdftunnel hash-password      # the line for the panel's password
 docker run --rm -v "$PWD/config:/config" eduonieva/pdftunnel migrate --host <name>   # from 1.x
 ```
 
-**Careful:** `check-config` and `list` print every address, the secret ones too. Do not paste
+**Careful:** `check-config` and `list` print every address, the unlisted ones too. Do not paste
 their output where others read it.
 
 `print-page` shows a list page before its host name is public ([[The list page]]). It prints
